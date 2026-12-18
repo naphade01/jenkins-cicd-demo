@@ -13,6 +13,12 @@ pipeline {
                 echo 'Testing application'
             }
         }
+        stage('Docker Check') {
+            steps {
+                bat 'docker --version'
+            }
+            
+        }
 
         stage('Deploy') {
             steps {
