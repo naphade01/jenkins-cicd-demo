@@ -26,5 +26,10 @@ pipeline {
                 echo 'Deploying application'
             }
         }
+        stage('Docker Build') {
+            steps {
+                bat '"C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" build -t mywebapp:1.0 .'
+            }
+        }
     }
 }
