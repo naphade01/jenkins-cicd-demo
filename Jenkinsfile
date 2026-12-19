@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -13,11 +14,11 @@ pipeline {
                 echo 'Testing application'
             }
         }
+
         stage('Docker Check') {
             steps {
-                bat 'docker --version'
+                bat '"C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" --version'
             }
-            
         }
 
         stage('Deploy') {
