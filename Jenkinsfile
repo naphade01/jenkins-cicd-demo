@@ -5,7 +5,7 @@ pipeline {
     stages {
         stage('Build') {
             steps {
-                echo 'Application is building - webhook test_'
+                echo 'Application is building - webhook test'
             }
         }
 
