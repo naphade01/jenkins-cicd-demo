@@ -46,22 +46,43 @@ pipeline {
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
                     powershell '''
-                        $ErrorActionPreference = "Stop"
+                        Write-Host "Docker username: $env:DOCKER_USER"
+                        Write-Host "Token length: $($env:DOCKER_PASS.Length)"
 
-                        $env:DOCKER_PASS | & $env:DOCKER login `
-                            --username $env:DOCKER_USER `
-                            --password-stdin
+                        $psi = New-Object System.Diagnostics.ProcessStartInfo
+                        $psi.FileName = $env:DOCKER
+                        $psi.Arguments = "login --username $env:DOCKER_USER --password-stdin"
+                        $psi.UseShellExecute = $false
+                        $psi.RedirectStandardInput = $true
+                        $psi.RedirectStandardOutput = $true
+                        $psi.RedirectStandardError = $true
 
-                        if ($LASTEXITCODE -ne 0) {
-                            exit $LASTEXITCODE
+                        $process = New-Object System.Diagnostics.Process
+                        $process.StartInfo = $psi
+                        $process.Start() | Out-Null
+
+                        $process.StandardInput.WriteLine($env:DOCKER_PASS)
+                        $process.StandardInput.Close()
+
+                        $output = $process.StandardOutput.ReadToEnd()
+                        $errorOutput = $process.StandardError.ReadToEnd()
+                        $process.WaitForExit()
+
+                        Write-Host $output
+                        if ($errorOutput) {
+                            Write-Host $errorOutput
                         }
 
-                        Write-Output "Docker login successful"
+                        if ($process.ExitCode -ne 0) {
+                            throw "Docker login failed"
+                        }
+
+                        Write-Host "Docker login successful"
 
                         & $env:DOCKER push "$env:DOCKER_IMAGE`:1.0"
 
                         if ($LASTEXITCODE -ne 0) {
-                            exit $LASTEXITCODE
+                            throw "Docker push failed"
                         }
                     '''
                 }
