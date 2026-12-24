@@ -4,6 +4,7 @@ pipeline {
 
     environment {
         DOCKER_IMAGE = 'naphade01/mywebapp'
+        DOCKER = 'C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe'
     }
 
     stages {
@@ -21,23 +22,23 @@ pipeline {
 
         stage('Docker Check') {
             steps {
-                bat '"C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" --version'
+                bat '"%DOCKER%" --version'
             }
         }
 
         stage('Docker Build') {
             steps {
-                bat '"C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" build -t mywebapp:1.0 .'
+                bat '"%DOCKER%" build -t mywebapp:1.0 .'
             }
         }
 
         stage('Docker Tag') {
             steps {
-                bat '"C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" tag mywebapp:1.0 %DOCKER_IMAGE%:1.0'
+                bat '"%DOCKER%" tag mywebapp:1.0 %DOCKER_IMAGE%:1.0'
             }
         }
 
-        stage('Docker Push') {
+        stage('Docker Login Test') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-creds',
@@ -46,10 +47,16 @@ pipeline {
                 )]) {
                     bat '''
                     @echo off
-                    echo %DOCKER_PASS% | "C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" login -u "%DOCKER_USER%" --password-stdin
-                    "C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" push %DOCKER_IMAGE%:1.0
+                    "%DOCKER%" logout
+                    echo %DOCKER_PASS% | "%DOCKER%" login -u "%DOCKER_USER%" --password-stdin
                     '''
                 }
+            }
+        }
+
+        stage('Docker Push') {
+            steps {
+                bat '"%DOCKER%" push %DOCKER_IMAGE%:1.0'
             }
         }
 
