@@ -2,19 +2,20 @@ pipeline {
     agent any
 
     stages {
-        stage('Verify Credential') {
+        stage('Docker Login Test') {
             steps {
                 withCredentials([string(
                     credentialsId: 'dockerhub-token',
                     variable: 'DOCKER_PASS'
                 )]) {
                     powershell '''
-                        $sha = [System.Security.Cryptography.SHA256]::Create()
-                        $bytes = [System.Text.Encoding]::UTF8.GetBytes($env:DOCKER_PASS)
-                        $hash = $sha.ComputeHash($bytes)
-                        $result = [BitConverter]::ToString($hash).Replace("-", "")
-                        Write-Host "Jenkins token hash: $result"
-                        $sha.Dispose()
+                        $env:DOCKER_PASS | & "C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" login --username naphade01 --password-stdin
+
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Docker login failed"
+                        }
+
+                        Write-Host "Docker login successful"
                     '''
                 }
             }
