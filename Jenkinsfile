@@ -1,23 +1,26 @@
 pipeline {
     agent any
 
+    environment {
+        DOCKER = 'C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe'
+    }
+
     stages {
-        stage('Docker Login Test') {
+        stage('Check Jenkins Environment') {
             steps {
-                withCredentials([string(
-                    credentialsId: 'dockerhub-token',
-                    variable: 'DOCKER_PASS'
-                )]) {
-                    powershell '''
-                        $env:DOCKER_PASS | & "C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe" login --username naphade01 --password-stdin
+                powershell '''
+                    Write-Host "===== Jenkins Windows User ====="
+                    whoami
 
-                        if ($LASTEXITCODE -ne 0) {
-                            throw "Docker login failed"
-                        }
+                    Write-Host "===== Docker Version ====="
+                    & $env:DOCKER --version
 
-                        Write-Host "Docker login successful"
-                    '''
-                }
+                    Write-Host "===== Docker Context ====="
+                    & $env:DOCKER context show
+
+                    Write-Host "===== Docker Config ====="
+                    Write-Host "DOCKER_CONFIG: $env:DOCKER_CONFIG"
+                '''
             }
         }
     }
