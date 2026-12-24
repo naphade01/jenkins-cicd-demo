@@ -91,7 +91,7 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                echo 'Docker image pushed successfully'
+                echo 'Docker image pushed successfully_'
             }
         }
     }
