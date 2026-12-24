@@ -38,25 +38,33 @@ pipeline {
             }
         }
 
-        stage('Docker Login Test') {
+        stage('Docker Login and Push') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-creds',
                     usernameVariable: 'DOCKER_USER',
                     passwordVariable: 'DOCKER_PASS'
                 )]) {
-                    bat '''
-                    @echo off
-                    "%DOCKER%" logout
-                    echo %DOCKER_PASS% | "%DOCKER%" login -u "%DOCKER_USER%" --password-stdin
+                    powershell '''
+                        $ErrorActionPreference = "Stop"
+
+                        $env:DOCKER_PASS | & $env:DOCKER login `
+                            --username $env:DOCKER_USER `
+                            --password-stdin
+
+                        if ($LASTEXITCODE -ne 0) {
+                            exit $LASTEXITCODE
+                        }
+
+                        Write-Output "Docker login successful"
+
+                        & $env:DOCKER push "$env:DOCKER_IMAGE`:1.0"
+
+                        if ($LASTEXITCODE -ne 0) {
+                            exit $LASTEXITCODE
+                        }
                     '''
                 }
-            }
-        }
-
-        stage('Docker Push') {
-            steps {
-                bat '"%DOCKER%" push %DOCKER_IMAGE%:1.0'
             }
         }
 
