@@ -2,6 +2,10 @@
 pipeline {
     agent any
 
+    environment {
+        DOCKER = 'C:/Users/pmcho/AppData/Local/Programs/DockerDesktop/resources/bin/docker.exe'
+    }
+
     stages {
         stage('Docker Credential Test') {
             steps {
@@ -10,14 +14,36 @@ pipeline {
                     variable: 'DOCKER_PASS'
                 )]) {
                     powershell '''
-                        Write-Host "Username: naphade01"
-                        Write-Host "Token length: $($env:DOCKER_PASS.Length)"
+                        $psi = New-Object System.Diagnostics.ProcessStartInfo
+                        $psi.FileName = $env:DOCKER
+                        $psi.Arguments = "login --username naphade01 --password-stdin"
+                        $psi.UseShellExecute = $false
+                        $psi.RedirectStandardInput = $true
+                        $psi.RedirectStandardOutput = $true
+                        $psi.RedirectStandardError = $true
 
-                        if ([string]::IsNullOrWhiteSpace($env:DOCKER_PASS)) {
-                            throw "Docker token is empty"
+                        $process = New-Object System.Diagnostics.Process
+                        $process.StartInfo = $psi
+                        $process.Start() | Out-Null
+
+                        $process.StandardInput.WriteLine($env:DOCKER_PASS)
+                        $process.StandardInput.Close()
+
+                        $output = $process.StandardOutput.ReadToEnd()
+                        $errorOutput = $process.StandardError.ReadToEnd()
+
+                        $process.WaitForExit()
+
+                        Write-Host $output
+                        if ($errorOutput) {
+                            Write-Host $errorOutput
                         }
 
-                        Write-Host "Jenkins credential is available"
+                        if ($process.ExitCode -ne 0) {
+                            throw "Docker authentication failed"
+                        }
+
+                        Write-Host "Jenkins Docker authentication successful"
                     '''
                 }
             }
