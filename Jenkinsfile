@@ -43,6 +43,18 @@ pipeline {
                 sh 'docker push naphade01/jenkins-cicd-demo:latest'
             }
         }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                echo 'Deploying application to Kubernetes'
+
+                sh '''
+                    kubectl --kubeconfig=/var/lib/jenkins/.kube/config rollout restart deployment/jenkins-cicd-demo
+
+                    kubectl --kubeconfig=/var/lib/jenkins/.kube/config rollout status deployment/jenkins-cicd-demo
+                '''
+            }
+        }
     }
 
     post {
@@ -51,3 +63,4 @@ pipeline {
         }
     }
 }
+
